@@ -30,11 +30,25 @@ thousand tokens to every first call and are not in these numbers.
 
 | Version | Runs | Cost, $ | Agents | API calls | First context, k | Wall, min | Contract 4 of 4 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| no plugin | 2 | 0.21 (0.19–0.23) | 1.0 | 9 | — | 1.0 | 2 of 2 |
 | 0.5.1 | 3 | 3.39 (2.89–3.73) | 5.0 | 80 | 40.5 | 16.6 | 2 of 3 |
 | 0.7.3 | 2 | 1.98 (0.80–3.15) | 4.0 | 52 | 42.7 | 14.7 | 2 of 2 |
 | 0.7.3 + `dev-cycle:worker` | 2 | 0.80 (0.73–0.87) | 3.5 | 33 | 28.9 | 3.2 | 2 of 2 |
+| unreleased `6d58a89` (worker, gates) | 2 | 2.10 (1.97–2.23) | 3.0 | 41 | 32.5 | 10.7 | 2 of 2 |
 
-Rows to add: no plugin; the current tree (worker type, gates, lint and drill changes).
+What the rows show:
+
+- **No plugin** is one Sonnet session that reads the card, writes the code and its tests and
+  commits: no task file, no documentation, no independent validation. It passes the same
+  acceptance test. On a task this small the cycle costs 4 to 16 times a direct request, and
+  this gate cannot show what the extra work buys.
+- **The gate made the run dearer than 0.7.3 with the worker type.** Without the gate the
+  coordinator passed no `model`, and every role ran on the session's Sonnet. With the gate
+  it has to choose, and it chose `opus` for the architect and for the agent that ran the
+  task, as the roles table says for a solution architect. The context per agent did not
+  grow; the price per token did.
+- The route still varies: one run gave planning and code to a single agent with no
+  validator, the other used an architect, a developer and a validator.
 
 ## Single stages, other tasks
 
