@@ -139,7 +139,8 @@ Walk "Out of scope" of the bundle's done tasks; decide per item: include, keep o
 partially — with reason and link. Do not re-list what already ships.
 
 **Unit-size check, at the end of `detail`.** The task changes more than one layer with
-separate verification, more than five files, or needs more than one long verification loop → write a
+separate verification, more than five code files (tests, fixtures and generated files do not
+count), or needs more than one long verification loop → write a
 split proposal (the cut line, what each part delivers, its dependencies) under Open questions
 and in the reply. New `TNN` are allocated by `plan-feature` in the sequence, never here.
 Visual work is not split by file count, only when it outgrows one context.
@@ -176,8 +177,10 @@ formed file; every contract has a data flow and an access rule; every criterion 
 command; every out-of-scope item has reason and link; paths verified; `SNN` atomic and tied
 to a criterion; invariants agree with decision records and schemas; no code that only this
 task's developer reads; the file is not longer than the change it describes; run
-`scripts/lint-task.sh <file>` (path relative to this skill) and fix every finding before you
-return.
+`scripts/lint-task.sh <file>` (path relative to this skill) and fix every `file:line:` finding
+before you return. A `note:` line asks for one reading pass over the content and does not fail
+the lint. Size is not a target: do not measure the file, and do not shorten wording, drop
+criteria or split the task to make it smaller.
 
 ## Phase 7. Reply
 
@@ -194,7 +197,7 @@ in a parallel wave the coordinator commits, so list your changed file instead.
 
 When, how deep, which model and the brief format:
 [delegation](../task-layout/references/roles-and-models.md). Your fan-out points are
-read-only: predecessor commits and diffs (phase 2; these need `git`, so a general-purpose
+read-only: predecessor commits and diffs (phase 2; these need `git`, so a `dev-cycle:worker`
 helper with `SCOPE read-only`), and the card-versus-repository check per layer (phase 3; a
 researcher) when the task spans several layers. Start them in one message. The document
 itself has one writer: you.

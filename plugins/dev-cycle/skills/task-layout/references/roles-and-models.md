@@ -105,13 +105,16 @@ architect, an `SNN` item for a helper.
   token on longer prompts. This is a target, not a rule: a unit that cannot be split without
   cutting a contract in half stays whole.
 - Nobody can count tokens before the work. Signs that a unit is too big: it changes more
-  than one layer with separate verification; it changes more than five files
-  (`coding-rules` cs-011); it needs more than one long verification loop (a stand, a
+  than one layer with separate verification; it changes more than five code files
+  (`coding-rules` cs-011; test files, fixtures and generated files do not count); it needs more than one long verification loop (a stand, a
   migration and a UI check together). Split it at planning: more tasks in `plan-feature`,
   more `SNN` items in `write-task`.
+- A unit can also be too small. Every task costs about four agents whatever its size, and
+  each of them reads the project again. `plan-feature` joins a task that only one other task
+  uses, in the same layer and under the same check, to that task.
 - The limit comes from sizing units and handing off noisy work, not from a number in the
   brief. Do not write a token budget into a brief: a budget shown to the model changes how
-  much it spends. General-purpose subagents have no hard cap. The two read-only agent types
+  much it spends. Worker and general-purpose subagents have no hard cap. The two read-only agent types
   of the plugin have one: their context is compacted at 500 thousand tokens.
 - A worker whose unit grows past its brief (many more files than the brief named, long
   repeated output) hands read-heavy and noisy parts to helpers when layers are left.
@@ -163,6 +166,8 @@ They limit what runs, not what a worker may spend: they are not a token budget.
   status and evidence commits change `HEAD`, not the code. The QA developer runs the task's
   tests and its own mutations, not the developer's full run. A mutation drill runs the one
   test that covers the mutated code, and the touched package once after the last revert.
+  Drills go through `scripts/drill.py` of `task-layout`: one JSON list of edits and test
+  commands in, one call, a `caught` or `MISSED` line per drill out, every file restored.
 - **A long run is one background command and one wait.** Start it as a background command and
   wait for its single completion notice. No polling loop, no monitor per run, no foreground
   command with `sleep`. A worker that waits on its own run does not return until the result
@@ -226,6 +231,9 @@ Keep out of a brief:
 - Your own hypothesis stated as a fact. Write "check whether …" and name what you already
   ruled out.
 - Token budgets and countdowns ([Unit size](#unit-size)).
+- A size for the document the worker writes (bytes, lines, "keep it under …"). The worker
+  trims to the number in small steps and checks the size after each one. The skill's own
+  lint reports a file that is too long.
 - Long pasted material in the middle. Give paths, or put the long text first and the
   instruction and return format last.
 
@@ -237,7 +245,8 @@ matrix and the command output go to the evidence file, the return links it.
 
 | Role | Does | Where in the cycle | Tier, start effort |
 | --- | --- | --- | --- |
-| system architect | target model, invariants, contracts between components | `plan-feature` workflow and sequence; replan; consilium | deep, `high` |
+| system architect | target model, invariants, contracts between components | `plan-feature` workflow and sequence; one part of a large feature; replan; consilium | merged route, or a part with no hard signal → everyday, `high`; full route → strong, `high` |
+| staff architect | the model of a [large feature](#large-feature): contracts shared between components, invariants, the split into parts, the contract tasks; joins the parts' plans into one sequence | `plan-feature`, only after one system architect did not finish the plan | strong, `high` |
 | solution architect | task design against code: contracts, changes by layer, slices | `write-task` draft, detail, slices; consilium | strong, `medium`; many layers or contracts → `high` |
 | uiux expert | actors, flows, screen and command states, UI review | `plan-scenarios`; visual checks of UI tasks; consilium | strong, `medium` |
 | developer | implements one task or one briefed bug fix | `execute-task`; `fix` | everyday, `medium`; long or loosely specified → `high`; cross-layer → strong, `medium`; debugging → strong, `high` |
@@ -251,6 +260,33 @@ inside a row: `[]` → the row's lower value (everyday developer, everyday QA at
 a non-empty list or a missing field → the row's strong value, and QA is strong, `high`.
 Model notes still override it.
 
+The choice is yours, inside the row. The short form: simple work → `sonnet`, harder work →
+`opus`. The deep tier (`fable`) is not yours to choose: it costs several times the strong
+tier for the same context, so it runs only when the owner asks for it in so many words, for
+this run or for a role. Then say so in the `ROLE` line. In Claude Code the plugin's gate
+rejects `fable` unless the owner has set `DEV_CYCLE_DEEP=on`.
+
+### Large feature
+
+Every feature is planned by one system architect first. A feature is large only when that
+did not work, and one of these is a fact:
+
+- the system architect returned `partial`: the plan outgrew one context
+  ([unit size](#unit-size));
+- the host reports more than 500 thousand context tokens for the architect's run and the
+  sequence is still not complete;
+- the owner asked for a staff architect in so many words.
+
+Three components, a shared contract or a long task list do not make a feature large by
+themselves: on a measured bundle of that kind (API, daemon and web console behind one
+contract) one architect wrote the sequence for a third of the price of a staff architect
+with four part planners, and with fewer tasks.
+
+A large feature goes to a staff architect and one system architect per part, each started
+by the coordinator ([`plan-feature`](../../plan-feature/SKILL.md#large-feature)). They build
+on what the first architect committed; nothing restarts from zero. Name the fact that held
+in the `ROLE` line of the staff architect's brief.
+
 A role agent runs a whole skill and decides what that skill decides. A slice helper makes no
 architectural decisions (`write-task` principle 8). No role pushes, deploys or publishes
 unless the project's rules and the task say so.
@@ -262,7 +298,7 @@ the latest stable version of the family.
 
 | Tier | Claude Code: Agent `model` | Codex: spawn `model` | Codex start effort | Strength, speed |
 | --- | --- | --- | --- | --- |
-| deep | `fable` | newest Astra | `low`–`medium`, hard `high` | hardest work, architecture, long autonomous runs; slowest |
+| deep | `fable` | newest Astra | `low`–`medium`, hard `high` | only on the owner's explicit request; slowest and several times the price of strong |
 | strong | `opus` | newest Sol | `medium`, hard `high` | complex code, refactoring, debugging; medium |
 | everyday | `sonnet` | newest Terra | `low`–`medium` | everyday coding, tests, review, UI; fast |
 | light | `haiku` | newest Luna | `low`, harder `medium`–`high` | small edits, docs, search, bulk work; fastest |
@@ -275,7 +311,7 @@ the latest stable version of the family.
   omit `model`, so the spawn inherits it, and record `inherited`. A custom agent file that
   sets `model` wins over the spawn value; record the file's value as effective.
 - The coordinator runs on the session's model, which the user chose. When a stage needs a
-  deeper model than the session has, delegate that stage to the deep tier.
+  stronger model than the session has, delegate that stage to the tier its role names.
 - Workers start at the table value and go no higher than `high`. `xhigh` only for the deep
   tier on architecture or consilium work where the notes show a gain. `max` is not used.
 - Pick the role's tier and effort, then apply the notes. Take the lowest tier the notes show
@@ -288,8 +324,12 @@ the latest stable version of the family.
 How the Agent call works:
 
 - Agent type. Roles that write, and helpers that must run a command (git history, a test
-  run), use the general-purpose type (`general-purpose`), unless the project defines a custom
-  agent for the role. The plugin ships two read-only types that inherit the session's tools (a code-graph
+  run), use `dev-cycle:worker`, unless the project defines a custom agent for the role. It is
+  the general-purpose tool set (editing, the shell, subagents, the web, every MCP) without the
+  host's publishing, scheduling and question tools: their definitions cost about 13 thousand
+  tokens on every call of every agent, and a delegated worker never uses them. It is one type
+  for every writing role, not a tool list per role. When the host does not list it, use the
+  general-purpose type (`general-purpose`). The plugin also ships two read-only types that inherit the session's tools (a code-graph
   MCP included) minus editing, the shell and subagents (`disallowedTools`): `dev-cycle:researcher` for the researcher role (reads, searches, web;
   defaults `haiku`, `medium`) and `dev-cycle:consilium-member` for consilium seats. Use them
   where the work is reading: the host enforces the built-in limits; MCP tools that write are
@@ -302,6 +342,9 @@ How the Agent call works:
   it runs at that model's default, which is `medium` for all four. The alias resolves to the
   newest version of the family. When the session's model belongs to the same family, the
   alias resolves to the session's exact model.
+- The plugin's `hooks/gate.py` rejects an Agent call for `dev-cycle:worker` or
+  `dev-cycle:consilium-member` that has no `model`, a worker brief without the `TAG`
+  line, and `model: fable` without `DEV_CYCLE_DEEP=on`. The rejection names what is missing; send the call again with it.
 - The per-call `effort` parameter needs Claude Code 2.1.292 or later. When the Agent tool has
   no `effort` parameter, pass `model` only and record the effort as `default`.
 - The user's environment can override both (`CLAUDE_CODE_EFFORT_LEVEL`,

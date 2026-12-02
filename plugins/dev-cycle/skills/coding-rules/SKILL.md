@@ -97,9 +97,9 @@ rules:
 
   - id: cs-011
     priority: high
-    statement: "Reassess the design when a task touches more than five files: split the task, or introduce a boundary if coupling causes the spread."
+    statement: "Reassess the design when a task touches more than five code files (test files, fixtures and generated files do not count): split the task, or introduce a boundary if coupling causes the spread."
     applies_to: [feature changes, refactors, migrations]
-    check: "Tasks touching >5 files include decomposition or boundary justification."
+    check: "Tasks touching >5 code files include decomposition or boundary justification."
 
   - id: cs-012
     priority: high

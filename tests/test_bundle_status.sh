@@ -66,7 +66,9 @@ printf '# Task: old\r\n' >"$b/tasks/T01-x_DONE.md"; printf '# Task: old\r\n' >"$
 printf -- '---\r\nid: T03\r\nstatus: in_progress   # started\r\nblocked_by: [T01]\r\nblocks: [T04]\r\npass: validation\r\nsignals: [authz, schema]   # hard\r\n---\r\n' >"$b/tasks/T03-x.md"
 out=$(bash "$script" "$b");                    has legacy "T01 | done | - | - | - |"; has legacy "T02 | formed | - | yes | T01"
 has legacy "T03 | in_progress | validation | yes | T01"; has legacy "stage: 4 drafts"
-has legacy "tasks/T03-x.md | [authz, schema] | -"; has legacy "tasks/T02-x.md | ? | old"
+has legacy "tasks/T03-x.md | [authz, schema] | full | -"; has legacy "tasks/T02-x.md | ? | full | old"
+printf -- '---\r\nid: T02\r\nsignals: []   # none\r\n---\r\n' >"$b/tasks/T02-x.md"
+out=$(bash "$script" "$b");                    has route "tasks/T02-x.md | [] | merged | -"
 mkdir -p "$tmp/docs/_completed/z/tasks"; touch "$tmp/docs/_completed/z/01-workflow.md"; sequence "$tmp/docs/_completed/z"
 for t in T01 T02 T03 T04 T05 T06; do task "$tmp/docs/_completed/z" "$t-x_VAL.md" validated "" ""; done
 mkdir "$tmp/docs/_completed/z/evidence"; touch "$tmp/docs/_completed/z/evidence/P01-s.md"

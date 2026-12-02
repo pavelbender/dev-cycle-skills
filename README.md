@@ -265,7 +265,7 @@ known to do it well.
 
 | Tier | Claude Code | Codex | Used for |
 | --- | --- | --- | --- |
-| deep | `fable` | newest Astra | architecture, the hardest design work |
+| deep | `fable` | newest Astra | only when you ask for it: several times the price of strong |
 | strong | `opus` | newest Sol | task design against code, cross-layer work, debugging |
 | everyday | `sonnet` | newest Terra | implementation, validation, tests |
 | light | `haiku` | newest Luna | lookups, evidence packs, merges |
@@ -279,6 +279,14 @@ known to do it well.
   [`roles-and-models.md`](plugins/dev-cycle/skills/task-layout/references/roles-and-models.md).
 - **One committer per tree.** Parallel writers work in separate worktrees, or on disjoint
   files with the parent committing.
+- **Gates in code, not in text.** In Claude Code the plugin ships a `PreToolUse` hook
+  (`hooks/gate.py`). It rejects a role agent started without a `model` or without the `TAG`
+  line that the cost report joins on, a coordinator that writes a stage's planning files
+  itself, and `fable` unless you set `DEV_CYCLE_DEEP=on`. `DEV_CYCLE_GATES=off` turns the
+  gates off.
+- **One architect first.** A feature is planned by one system architect. A staff architect
+  with one planner per part takes over only when that architect could not finish the plan in
+  one context, or when you ask.
 - **Read-only where it matters.** In Claude Code the plugin ships two agent types,
   `dev-cycle:researcher` and `dev-cycle:consilium-member`, whose tools cannot edit files or
   run commands.
@@ -413,7 +421,8 @@ Without the plugin system, `scripts/install.sh` links the skills into a skills d
 ```text
 plugins/dev-cycle/
   skills/          cycle, fix, consilium, probe-paths, automation; the stage skills; the two contracts
-  agents/          researcher and consilium-member: read-only agent types (Claude Code)
+  agents/          worker (writing roles, lean tool set); researcher and consilium-member: read-only (Claude Code)
+  hooks/           gate.py: the PreToolUse gates (Claude Code)
   agent-jobs/      the runner for scheduled agents (sh, ps1), common rules, one file per job
   assets/          the icon
 examples/          a project profile to paste; a Codex project config
@@ -426,6 +435,10 @@ scripts/           install.sh for a setup without the plugin system
 
 ```sh
 bash tests/test_bundle_status.sh                    # status map, waves and stage on fixture bundles
+bash tests/test_gate.sh                             # which tool calls the gate hook rejects
+bash tests/test_lint_task.sh                        # task-file lint: findings, the size note
+bash tests/test_drill.sh                            # mutation drills: verdicts, byte-for-byte restore
+bash tests/test_run_report.sh                       # cost report from transcripts
 bash tests/test_agent_job.sh                        # cron schedules, model pinning, prompt composition
 pwsh -NoProfile -File tests/test_agent_job.ps1      # the same for the Windows runner
 claude plugin validate plugins/dev-cycle            # manifest and frontmatter
