@@ -56,6 +56,17 @@ conflict the schema wins.
 
 ## Phase 1. Extract checks
 
+First check the task file against the plan, then the code against the task file. For every
+row of the workflow's failure and decision tables and every invariant that names this task's
+component or a class this task handles: find the criterion that covers it. A row with no
+criterion is a finding `plan gap: <row> has no criterion`, even when every criterion passes.
+A task file that agrees with itself and disagrees with the plan is not validated.
+
+A question you cannot settle from the plan: when it decides whether data is kept, deleted or
+reported as gone, take the answer that keeps the data and reports the failure, and say so.
+The coordinator records it in the workflow's decisions, not only in the task file: other
+tasks read the workflow.
+
 From the task file: goal, scope, acceptance criteria, documentation invariants, contracts
 (CLI, API, schemas, migrations, zones), tests section, result-validity section.
 

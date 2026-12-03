@@ -18,6 +18,9 @@ check 'consilium member without model' 2 '{"tool_name":"Agent","tool_input":{"su
 check 'consilium member needs no TAG'  0 '{"tool_name":"Agent","tool_input":{"subagent_type":"dev-cycle:consilium-member","model":"opus","prompt":"x"}}'
 check 'fable without the owner switch' 2 "{\"tool_name\":\"Agent\",\"tool_input\":{\"subagent_type\":\"dev-cycle:worker\",\"model\":\"fable\",\"prompt\":\"$tag\"}}"
 DEV_CYCLE_DEEP=on check 'fable with the owner switch' 0 "{\"tool_name\":\"Agent\",\"tool_input\":{\"subagent_type\":\"dev-cycle:worker\",\"model\":\"fable\",\"prompt\":\"$tag\"}}"
+check 'opus for execute'              2 "{\"tool_name\":\"Agent\",\"tool_input\":{\"subagent_type\":\"dev-cycle:worker\",\"model\":\"opus\",\"prompt\":\"$tag\"}}"
+DEV_CYCLE_STRONG_EXEC=on check 'opus for execute, owner switch' 0 "{\"tool_name\":\"Agent\",\"tool_input\":{\"subagent_type\":\"dev-cycle:worker\",\"model\":\"opus\",\"prompt\":\"$tag\"}}"
+check 'opus for plan'                 0 "{\"tool_name\":\"Agent\",\"tool_input\":{\"subagent_type\":\"dev-cycle:worker\",\"model\":\"opus\",\"prompt\":\"TAG      bundle=b task=T01 stage=plan\"}}"
 check 'other agent types pass'         0 '{"tool_name":"Agent","tool_input":{"subagent_type":"Explore","prompt":"x"}}'
 check 'main session creates workflow'  2 '{"tool_name":"Write","cwd":".","tool_input":{"file_path":"b/01-workflow.md"}}'
 check 'main session creates task file' 2 '{"tool_name":"Write","cwd":".","tool_input":{"file_path":"b/tasks/T01-x.md"}}'

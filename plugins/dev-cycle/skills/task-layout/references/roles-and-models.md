@@ -187,7 +187,7 @@ is for, where to work, what done looks like. Give the reason with a constraint (
 rule did not name.
 
 ```text
-TAG      bundle=<bundle dir> task=<Tnn|-> stage=<execute|validate|plan|fix|probe|…>
+TAG      bundle=<bundle dir> task=<Tnn|-> stage=<execute|validate|plan|fix|lean|probe|…>
 ROLE     <role>; <model>, <effort>
 GOAL     <one outcome, and what it is for>
 READ     <skill file to follow, with its arguments> | <files and symbols to start from>
@@ -259,6 +259,14 @@ The task's `signals:` field ([proportion](../SKILL.md#proportion)) picks the sta
 inside a row: `[]` → the row's lower value (everyday developer, everyday QA at `high`);
 a non-empty list or a missing field → the row's strong value, and QA is strong, `high`.
 Model notes still override it.
+
+Execution is the exception. A developer, a QA developer who validates code and the agent of
+a follow-up fix run on the everyday tier whatever the signals say, when the task file is at
+`pass: validation`: the decisions are in the file. `medium` for the developer, `high` for
+validation. Measured on two hard-signal tasks: these two roles on the strong tier were 55% of
+the cost of the run and found no defect in the code.
+In Claude Code the gate rejects `opus` for a brief with `stage=execute`, `validate` or `fix`
+unless the owner set `DEV_CYCLE_STRONG_EXEC=on`. The planning passes keep the row's tier.
 
 The choice is yours, inside the row. The short form: simple work → `sonnet`, harder work →
 `opus`. The deep tier (`fable`) is not yours to choose: it costs several times the strong

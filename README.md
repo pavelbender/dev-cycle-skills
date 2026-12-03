@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.7.3" src="https://img.shields.io/badge/version-0.7.3-2C5F8A"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.8.0" src="https://img.shields.io/badge/version-0.8.0-2C5F8A"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3E8E41"></a>
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-6B3FA0">
   <img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-177281">
@@ -63,7 +63,7 @@ What that gives you:
 - **Hands-off modes.** An autopilot that asks nothing, and four scheduled agents that fix
   known issues and advance the backlog on their own branches.
 
-> **Status: early.** Version 0.7.3. The skills are used on real projects, and the scripts
+> **Status: early.** Version 0.8.0. The skills are used on real projects, and the scripts
 > have tests, but the prompts have no automated evaluation suite yet. Expect rough edges and
 > read the [changelog](CHANGELOG.md) before you update.
 
@@ -282,8 +282,12 @@ known to do it well.
 - **Gates in code, not in text.** In Claude Code the plugin ships a `PreToolUse` hook
   (`hooks/gate.py`). It rejects a role agent started without a `model` or without the `TAG`
   line that the cost report joins on, a coordinator that writes a stage's planning files
-  itself, and `fable` unless you set `DEV_CYCLE_DEEP=on`. `DEV_CYCLE_GATES=off` turns the
-  gates off.
+  itself, `fable` unless you set `DEV_CYCLE_DEEP=on`, and `opus` for a developer, a code
+  validator or a fix unless you set `DEV_CYCLE_STRONG_EXEC=on`. `DEV_CYCLE_GATES=off` turns
+  the gates off.
+- **A lean route by choice.** `cycle --lean` keeps the plan and gives each task one developer
+  who writes the contract, implements, checks and drills. [Run costs](docs/run-costs.md) has
+  the measurement behind it and its limits.
 - **One architect first.** A feature is planned by one system architect. A staff architect
   with one planner per part takes over only when that architect could not finish the plan in
   one context, or when you ask.

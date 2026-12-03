@@ -8,7 +8,28 @@ minor version may change behaviour; such changes are listed under **Changed** an
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
 ### Added
+
+- **Execution on the everyday tier, by the gate.** A worker whose `TAG` says
+  `stage=execute`, `validate` or `fix` is rejected on `opus` unless the owner set
+  `DEV_CYCLE_STRONG_EXEC=on`. On the measured fragment these roles were 55% of the cost on
+  the strong tier; on Sonnet the run cost $15.94 against $20.34 with no loss on the judge,
+  the hidden test, the consumer check or the mutation drills.
+- **Plan coverage before test validity.** The `validation` pass of `write-task` and
+  `validate-task` first check that every row of the workflow's failure and decision tables
+  and every invariant that names the task's component has a criterion. A question about
+  whether data is kept or reported as gone is settled the careful way on autopilot and goes
+  into the workflow.
+- **`cycle --lean`.** The plan stays; a task gets one developer who writes the contract,
+  implements, checks and drills, with no separate planning passes or validator. The owner's
+  choice only.
+
+- `write-task` and `execute-task` read the task files of the tasks in `blocks` and keep the
+  names those files take from the task. On the measured fragment this read was the only
+  quality difference between a run with the plugin and a plain session, and no skill
+  required it. `docs/run-costs.md` has the fragment table and the consilium record.
 
 - **Gates as a hook, not as text (`hooks/gate.py`, Claude Code).** In a from-scratch run the
   coordinator passed no `model` on 8 Agent calls of 8, left the `TAG` line out of 4 briefs of

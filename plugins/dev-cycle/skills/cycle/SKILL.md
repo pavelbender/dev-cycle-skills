@@ -13,7 +13,7 @@ description: >-
   «доведи фичу до задач», «продолжи цикл», «пройди весь цикл», «на автопилоте», «без
   вопросов», «спланируй фичу», «спланируй сценарии», «сформируй задание», «детализируй T05»,
   «реализуй задачу», «провалидируй задачу», «реализуй бандл», «приберись в папке»).
-argument-hint: "<intent | bundle-dir> [--plan] [--task <TNN,…>] [--until <stage>] [--no-stop] [--auto]"
+argument-hint: "<intent | bundle-dir> [--plan] [--task <TNN,…>] [--until <stage>] [--lean] [--no-stop] [--auto]"
 metadata:
   contract: ../task-layout/SKILL.md
 ---
@@ -29,6 +29,7 @@ confirm it (gate) before stage 1. Claude Code passes `$ARGUMENTS`; Codex the req
 | `--until <stage>` | stop after that stage |
 | `--plan` | planning only: the same as `--until validation` |
 | `--task <TNN,…>` | only these tasks: their missing planning passes, then execution and validation through `run-bundle --tasks`; no close stage. A task that is not ready ([readiness](../task-layout/SKILL.md#readiness)) is reported with what blocks it and is not started |
+| `--lean` | the [lean route](#route) for the tasks of this run: no separate planning passes and no separate validator |
 | `--no-stop` | skip confirmation gates; owner questions still stop |
 | `--auto` | ask nothing at all, see [Autopilot](#autopilot); also "autopilot", «автопилот», «без вопросов» in the request |
 
@@ -88,6 +89,17 @@ and leave the tasks that have one as they are.
 - **Merged**: no hard signal (`signals: []`). `plan-feature <intent> all` covers stages 2–3; `write-task TNN
   all` covers stages 4–7 in one context and ends at `pass: validation`, which is what the
   detector reads. Documents are sized to the work.
+- **Lean** (`--lean`, the owner's choice only; never picked from the signals): the plan
+  stays as it is. A task keeps its draft file and gets no `detail`, `slices` or `validation`
+  pass and no separate validator. One developer per task, in its worktree, on the strong
+  tier at `high`: reads the draft, the sequence card, the workflow rows that name the task's
+  component and the task files of the tasks in `blocks`; writes the binding contract (names,
+  signatures, test seams) and the decisions it took into the task file; implements; checks
+  every criterion and runs three to five mutation drills of its own choice through
+  `drill.py`; sets `pass: validation` and `status: validated`. The brief carries
+  `TAG … stage=lean`. Measured on two hard-signal tasks, a plain session working this way
+  matched the full route on every quality measure at about a third of its cost; nothing is
+  measured past two tasks, so use it for part of a bundle and compare with `run-report.py`.
 - **Visual work**: plan the constraints and the checks, then get to a rendered result;
   [`execute-task`](../execute-task/SKILL.md#visual-work) holds the loop. There is no approval
   stop after a render unless the user asked for one or two binding requirements conflict.

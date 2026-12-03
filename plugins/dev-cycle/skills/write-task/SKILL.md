@@ -32,7 +32,7 @@ Several passes (`detail slices`) run in that order in one context, so the code i
 | `draft` | 0, 1, 6 (stub) | frontmatter, Goal, Scope, Acceptance criteria as one-line stubs, Related. Bounded, nothing verified against code yet. |
 | `detail` | 1–4, 6 | every relevant section verified against code: current base, target contract, changes by layer, invariants, plan |
 | `slices` | 5 | Subagent-ready work items (`SNN`) and inline marks; nothing else changes |
-| `validation` | 6 (criteria, tests) | one case per criterion, exact test and verification commands, result validity, documentation invariants |
+| `validation` | 6 (criteria, tests) | plan coverage first, then one case per criterion, exact test and verification commands, result validity, documentation invariants |
 | `all` | 0–7 | everything at once |
 
 Each pass edits the file in place, keeps earlier content and never renumbers IDs. After a pass
@@ -47,6 +47,13 @@ and the short form of the template. It still ends at `pass: validation`.
 Visual work gets one look criterion: the rendered result at a named phone width and a named
 desktop width, against the design reference. With no reference the measure is the brief, and
 the criterion says that the owner judges the look from the screenshots at acceptance.
+
+Plan coverage is the first job of the `validation` pass: every row of the workflow's failure
+and decision tables, every fact table of the sequence and every invariant that names this
+task's component or a class it handles has a criterion, or a line saying which task covers
+it. List the rows you added. A criterion that restates the task's own decision does not
+cover a plan row that says otherwise: the plan wins, or the change is recorded as a decision
+in the workflow.
 
 Result validity is how a passing check could still be wrong: a test that cannot fail, a
 search that matches nothing. One line per criterion at risk. Negative controls and mutation
@@ -126,6 +133,12 @@ Record: touched layers, invariants, owner decisions, permissions per action.
 For each code in `blocked_by`: its task file, `git log --oneline -1 <ref>`,
 `git show --stat <ref>`, diff when needed. What really appeared: modules, migrations,
 schemas, commands, tests. Note discrepancies with the predecessors' text.
+
+For each code in `blocks`: open its task file when it exists. Every name, signature, field
+and file it says it takes from this task is binding: put it into this task's contract as it
+is written there, or record the change as a decision and name the consumer file to update.
+A consumer with no task file yet: take the names from its sequence card. This read is not
+optional: a measured run without it produced code the next task could not build on.
 
 ## Phase 3. Card vs repository
 
