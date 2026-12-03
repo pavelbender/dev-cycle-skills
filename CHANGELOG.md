@@ -8,6 +8,102 @@ minor version may change behaviour; such changes are listed under **Changed** an
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
+### Added
+
+- **Execution on the everyday tier, by the gate.** A worker whose `TAG` says
+  `stage=execute`, `validate` or `fix` is rejected on `opus` unless the owner set
+  `DEV_CYCLE_STRONG_EXEC=on`. On the measured fragment these roles were 55% of the cost on
+  the strong tier; on Sonnet the run cost $15.94 against $20.34 with no loss on the judge,
+  the hidden test, the consumer check or the mutation drills.
+- **Plan coverage before test validity.** The `validation` pass of `write-task` and
+  `validate-task` first check that every row of the workflow's failure and decision tables
+  and every invariant that names the task's component has a criterion. A question about
+  whether data is kept or reported as gone is settled the careful way on autopilot and goes
+  into the workflow.
+- **`cycle --lean`.** The plan stays; a task gets one developer who writes the contract,
+  implements, checks and drills, with no separate planning passes or validator. The owner's
+  choice only.
+
+- `write-task` and `execute-task` read the task files of the tasks in `blocks` and keep the
+  names those files take from the task. On the measured fragment this read was the only
+  quality difference between a run with the plugin and a plain session, and no skill
+  required it. `docs/run-costs.md` has the fragment table and the consilium record.
+
+- **Gates as a hook, not as text (`hooks/gate.py`, Claude Code).** In a from-scratch run the
+  coordinator passed no `model` on 8 Agent calls of 8, left the `TAG` line out of 4 briefs of
+  8 and wrote the workflow and the sequence itself through the shell, although the skills say
+  otherwise. A `PreToolUse` hook now rejects an Agent call for `dev-cycle:worker` or
+  `dev-cycle:consilium-member` without `model`, a worker brief without `TAG`, and a main
+  session that creates `00`–`02` or `tasks/TNN-*.md`. Edits of existing files pass.
+  `DEV_CYCLE_GATES=off` turns the gates off.
+
+- **`docs/run-costs.md`: run cost by plugin version.** One table for a repeatable task on the
+  stand (cost, agents, API calls, first-call context, wall time, the acceptance gate), a row
+  per version, and the single-stage measurements of this release in one place.
+
+- **Staff architect, as a second attempt only.** Every feature is planned by one system
+  architect first. When it returns `partial`, or passes 500 thousand context tokens without
+  a complete sequence, or the owner asks, a staff architect (`opus`, `high`) writes the
+  `Parts` table and the contract tasks, the coordinator starts one system architect per
+  part and checks each part file, and the staff architect joins them into one sequence. No
+  planner starts another planner. Not used up front: on a bundle with three components
+  behind one contract the staff route cost $9.10 and gave 20 tasks, one architect $2.79 and
+  12 tasks.
+
+- **The deep tier (`fable`) runs only on the owner's request.** With the gate on, the
+  coordinator chose `fable` for the planning stage twice of two, $3.0–3.4 a run. The system
+  architect is now `sonnet` or `opus` by route; the gate rejects `fable` unless the owner
+  sets `DEV_CYCLE_DEEP=on`.
+
+### Changed
+
+- **`lint-task.sh`: the 20000-byte ceiling is gone.** In the measured run 24 of 37 task files
+  were trimmed to 19.9-20.0 KB from 20-24 KB, with up to 30 size checks per agent. Now a file
+  fails only above 40000 bytes. Above 30000 (20000 with `signals: []`) the lint prints a
+  `note:` that asks for one content pass, names no size and does not fail. `write-task` says
+  size is not a target, and a brief must not carry a size for the document. Probe on a
+  23.4 KB task file from that run (Sonnet): 12 calls, 640k context tokens and a file cut to
+  19993 bytes before; 4 calls, 171k and no cut after.
+
+- **Writing roles run as `dev-cycle:worker`, not `general-purpose`.** The new agent type keeps
+  editing, the shell, subagents, the web and every MCP, and drops the host's publishing,
+  scheduling and question tools (`Artifact`, `Workflow`, `AskUserQuestion`, `ScheduleWakeup`,
+  `ReportFindings`, `CronCreate`, `CronDelete`, `RemoteTrigger`). Their definitions were sent on
+  every call of every agent: `Artifact` alone is 11.7 thousand tokens. Measured on the stand
+  (task T05, project settings): first-call context 41.6-43.8k -> 28.8k tokens, contract 4 of 4
+  in all four runs. It is one type for all writing roles, not a tool list per role.
+
+- **`plan-feature`: a task has a lower bound.** A task that exactly one other task uses, in
+  the same layer and under the same check, is joined to that task while the result stays
+  inside the upper bound; the joined task carries the signals of both. The five-file sign
+  counts code files only (`plan-feature`, `write-task`, unit size, `coding-rules` cs-011).
+  Replay of the sequence stage on one real bundle (Opus, `high`, same brief): 20 tasks with
+  0.7.3, 12 with the rule; one run each. Not measured: what the larger tasks cost to execute.
+- **`bundle-status.sh` prints a `route` column** (`full` or `merged`, from `signals:`), and
+  `cycle` copies it into the stage brief.
+
+### Added
+
+- **`task-layout/scripts/drill.py`: mutation drills in one call.** It takes a JSON list of
+  edits with their test commands, applies each, runs the test, restores the file byte for
+  byte (also on a timeout) and prints `caught` or `MISSED`. `validate-task` runs drills
+  through it and no longer restores with `git checkout`. In the measured run 285 drills were
+  apply, test and revert by hand, 2.6 calls each; the calls after the first were 5.9% of the
+  subagent context. Probe with a seeded test gap (Sonnet): the gap was found before and
+  after, in the same number of calls, so the saving is not shown on the probe.
+- **`run-report.py`: `calls` and `first ctx` columns**, and a totals line with the share of
+  subagent context that is the start context paid again on every call.
+- **`run-report.py`: a `code reading` line** (Read tool, file reads through the shell, searches,
+  code-graph calls).
+
+### Fixed
+
+- **`run-report.py` counted a runner name in a path, a pattern or a heredoc as a test run,** and
+  did not count a file read through the shell (`sed -n`, `cat`, `head`, `Get-Content`) as a
+  read. On six days of one project: test runs 2936 -> 2603, files read twice 480 -> 2773.
+
 ## [0.7.3] - 2026-11-26
 
 ### Changed

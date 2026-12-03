@@ -13,7 +13,7 @@ description: >-
   «доведи фичу до задач», «продолжи цикл», «пройди весь цикл», «на автопилоте», «без
   вопросов», «спланируй фичу», «спланируй сценарии», «сформируй задание», «детализируй T05»,
   «реализуй задачу», «провалидируй задачу», «реализуй бандл», «приберись в папке»).
-argument-hint: "<intent | bundle-dir> [--plan] [--task <TNN,…>] [--until <stage>] [--no-stop] [--auto]"
+argument-hint: "<intent | bundle-dir> [--plan] [--task <TNN,…>] [--until <stage>] [--lean] [--no-stop] [--auto]"
 metadata:
   contract: ../task-layout/SKILL.md
 ---
@@ -29,6 +29,7 @@ confirm it (gate) before stage 1. Claude Code passes `$ARGUMENTS`; Codex the req
 | `--until <stage>` | stop after that stage |
 | `--plan` | planning only: the same as `--until validation` |
 | `--task <TNN,…>` | only these tasks: their missing planning passes, then execution and validation through `run-bundle --tasks`; no close stage. A task that is not ready ([readiness](../task-layout/SKILL.md#readiness)) is reported with what blocks it and is not started |
+| `--lean` | the [lean route](#route) for the tasks of this run: no separate planning passes and no separate validator |
 | `--no-stop` | skip confirmation gates; owner questions still stop |
 | `--auto` | ask nothing at all, see [Autopilot](#autopilot); also "autopilot", «автопилот», «без вопросов» in the request |
 
@@ -61,8 +62,8 @@ Check the result as the skill's own report describes, and commit state as in
 | # | Stage | Done when | Next skill | Role |
 | --- | --- | --- | --- | --- |
 | 1 | scenarios | `00-interaction-scenarios.md` exists; skipped when the intent names no screen, page or CLI flow | `plan-scenarios` | uiux expert |
-| 2 | workflow | `01-workflow.md` exists | `plan-feature <intent> workflow` | system architect |
-| 3 | sequence | `02-task-sequence.md` has its main decomposition | `plan-feature <intent> sequence` | system architect |
+| 2 | workflow | `01-workflow.md` exists | `plan-feature <intent> workflow` | system architect; staff architect only after the system architect [did not finish](../task-layout/references/roles-and-models.md#large-feature) |
+| 3 | sequence | `02-task-sequence.md` has its main decomposition | `plan-feature <intent> sequence` | the stage 2 role |
 | 4 | drafts | every `TNN` of the sequence has a `tasks/TNN-*.md` with the task heading | `write-task all draft` | solution architect |
 | 5 | detail | each task has `pass: detail` or later | `write-task TNN detail slices`, per task: one agent runs both passes | solution architect |
 | 6 | slices | each task has `pass: slices` or later | done by the stage 5 agent; `write-task TNN slices` only for a task that already has `pass: detail` | solution architect |
@@ -88,10 +89,43 @@ and leave the tasks that have one as they are.
 - **Merged**: no hard signal (`signals: []`). `plan-feature <intent> all` covers stages 2–3; `write-task TNN
   all` covers stages 4–7 in one context and ends at `pass: validation`, which is what the
   detector reads. Documents are sized to the work.
+- **Lean** (`--lean`, the owner's choice only; never picked from the signals): the plan
+  stays as it is. A task keeps its draft file and gets no `detail`, `slices` or `validation`
+  pass and no separate validator. One developer per task, in its worktree, on the strong
+  tier at `high`: reads the draft, the sequence card, the workflow rows that name the task's
+  component and the task files of the tasks in `blocks`; writes the binding contract (names,
+  signatures, test seams) and the decisions it took into the task file; implements; checks
+  every criterion and runs three to five mutation drills of its own choice through
+  `drill.py`; sets `pass: validation` and `status: validated`. The brief carries
+  `TAG … stage=lean`. Measured on two hard-signal tasks, a plain session working this way
+  matched the full route on every quality measure at about a third of its cost; nothing is
+  measured past two tasks, so use it for part of a bundle and compare with `run-report.py`.
 - **Visual work**: plan the constraints and the checks, then get to a rendered result;
   [`execute-task`](../execute-task/SKILL.md#visual-work) holds the loop. There is no approval
   stop after a render unless the user asked for one or two binding requirements conflict.
   At the merge gate show the screenshots from `evidence/`.
+
+Stages 2–3 start with one system architect, whatever the size of the feature. Only when it
+returns `partial`, or its run passed 500 thousand context tokens with the sequence not
+complete, or the owner asked for a staff architect, the feature is
+[large](../task-layout/references/roles-and-models.md#large-feature). Then you run the three
+steps of [`plan-feature`](../plan-feature/SKILL.md#large-feature) yourself, on top of what
+the first architect committed, and no planner starts another planner:
+
+1. Stage 2: the staff architect, `plan-feature <intent> workflow`. Done when
+   `01-workflow.md` has the `Parts` table and `parts/00-contracts.md` exists. A workflow the
+   first architect finished is kept: the staff architect adds the table to it. Commit.
+2. Stage 3, parts: one system architect per row of the `Parts` table, `plan-feature <intent>
+   part <Part>`, all in one message, `COMMIT do not commit: the parent commits`. The tier
+   comes from the row's hard signals: none → everyday, otherwise strong. Done when every
+   part has its `parts/<part-slug>.md`. Commit the wave.
+3. Stage 3, join: the staff architect, `plan-feature <intent> sequence`. Continue the
+   stage 2 agent when the host can message it; otherwise brief a fresh one. Done when
+   `02-task-sequence.md` exists and `parts/` is gone. On `redo part <Part>: …` brief that
+   part's architect again with the line, once, then run the join again.
+
+`bundle-status.sh` prints the route of each task in its `route` column (`full` or `merged`),
+read from `signals:`; copy it into the stage brief and do not decide it again.
 
 Every route keeps a stated goal, the constraints, the material decisions and a check of the
 result. Name the route in each stage brief. The user can name another route; when the
@@ -103,7 +137,9 @@ You are the coordinator. [Delegation](../task-layout/references/roles-and-models
 how: read it and the model notes before the first stage. Run each stage in a subagent with
 the table's role and the model and effort the reference picks. Use its brief format: `READ
 ../<name>/SKILL.md` with the arguments from the table, the role, `MODE autopilot` when on.
-Check the stage's "done when" yourself, then add the notes row. Without subagents read the
+Check the stage's "done when" yourself, then add the notes row. You do not write a stage's
+documents yourself: in Claude Code the plugin's `hooks/gate.py` rejects a coordinator that
+creates `00`–`02` or a task file. Without subagents read the
 skill and follow it yourself. Follow the skill's text, not your memory of it.
 
 Stages 1–4 run one agent at a time: each writes documents the next one reads.

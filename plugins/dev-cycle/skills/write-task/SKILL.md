@@ -32,7 +32,7 @@ Several passes (`detail slices`) run in that order in one context, so the code i
 | `draft` | 0, 1, 6 (stub) | frontmatter, Goal, Scope, Acceptance criteria as one-line stubs, Related. Bounded, nothing verified against code yet. |
 | `detail` | 1–4, 6 | every relevant section verified against code: current base, target contract, changes by layer, invariants, plan |
 | `slices` | 5 | Subagent-ready work items (`SNN`) and inline marks; nothing else changes |
-| `validation` | 6 (criteria, tests) | one case per criterion, exact test and verification commands, result validity, documentation invariants |
+| `validation` | 6 (criteria, tests) | plan coverage first, then one case per criterion, exact test and verification commands, result validity, documentation invariants |
 | `all` | 0–7 | everything at once |
 
 Each pass edits the file in place, keeps earlier content and never renumbers IDs. After a pass
@@ -47,6 +47,13 @@ and the short form of the template. It still ends at `pass: validation`.
 Visual work gets one look criterion: the rendered result at a named phone width and a named
 desktop width, against the design reference. With no reference the measure is the brief, and
 the criterion says that the owner judges the look from the screenshots at acceptance.
+
+Plan coverage is the first job of the `validation` pass: every row of the workflow's failure
+and decision tables, every fact table of the sequence and every invariant that names this
+task's component or a class it handles has a criterion, or a line saying which task covers
+it. List the rows you added. A criterion that restates the task's own decision does not
+cover a plan row that says otherwise: the plan wins, or the change is recorded as a decision
+in the workflow.
 
 Result validity is how a passing check could still be wrong: a test that cannot fail, a
 search that matches nothing. One line per criterion at risk. Negative controls and mutation
@@ -127,6 +134,12 @@ For each code in `blocked_by`: its task file, `git log --oneline -1 <ref>`,
 `git show --stat <ref>`, diff when needed. What really appeared: modules, migrations,
 schemas, commands, tests. Note discrepancies with the predecessors' text.
 
+For each code in `blocks`: open its task file when it exists. Every name, signature, field
+and file it says it takes from this task is binding: put it into this task's contract as it
+is written there, or record the change as a decision and name the consumer file to update.
+A consumer with no task file yet: take the names from its sequence card. This read is not
+optional: a measured run without it produced code the next task could not build on.
+
 ## Phase 3. Card vs repository
 
 Per card element, its code state: models and migrations, services, CLI/API and their
@@ -139,7 +152,8 @@ Walk "Out of scope" of the bundle's done tasks; decide per item: include, keep o
 partially — with reason and link. Do not re-list what already ships.
 
 **Unit-size check, at the end of `detail`.** The task changes more than one layer with
-separate verification, more than five files, or needs more than one long verification loop → write a
+separate verification, more than five code files (tests, fixtures and generated files do not
+count), or needs more than one long verification loop → write a
 split proposal (the cut line, what each part delivers, its dependencies) under Open questions
 and in the reply. New `TNN` are allocated by `plan-feature` in the sequence, never here.
 Visual work is not split by file count, only when it outgrows one context.
@@ -176,8 +190,10 @@ formed file; every contract has a data flow and an access rule; every criterion 
 command; every out-of-scope item has reason and link; paths verified; `SNN` atomic and tied
 to a criterion; invariants agree with decision records and schemas; no code that only this
 task's developer reads; the file is not longer than the change it describes; run
-`scripts/lint-task.sh <file>` (path relative to this skill) and fix every finding before you
-return.
+`scripts/lint-task.sh <file>` (path relative to this skill) and fix every `file:line:` finding
+before you return. A `note:` line asks for one reading pass over the content and does not fail
+the lint. Size is not a target: do not measure the file, and do not shorten wording, drop
+criteria or split the task to make it smaller.
 
 ## Phase 7. Reply
 
@@ -194,7 +210,7 @@ in a parallel wave the coordinator commits, so list your changed file instead.
 
 When, how deep, which model and the brief format:
 [delegation](../task-layout/references/roles-and-models.md). Your fan-out points are
-read-only: predecessor commits and diffs (phase 2; these need `git`, so a general-purpose
+read-only: predecessor commits and diffs (phase 2; these need `git`, so a `dev-cycle:worker`
 helper with `SCOPE read-only`), and the card-versus-repository check per layer (phase 3; a
 researcher) when the task spans several layers. Start them in one message. The document
 itself has one writer: you.

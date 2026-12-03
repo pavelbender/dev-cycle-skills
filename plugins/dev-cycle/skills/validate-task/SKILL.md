@@ -56,6 +56,17 @@ conflict the schema wins.
 
 ## Phase 1. Extract checks
 
+First check the task file against the plan, then the code against the task file. For every
+row of the workflow's failure and decision tables and every invariant that names this task's
+component or a class this task handles: find the criterion that covers it. A row with no
+criterion is a finding `plan gap: <row> has no criterion`, even when every criterion passes.
+A task file that agrees with itself and disagrees with the plan is not validated.
+
+A question you cannot settle from the plan: when it decides whether data is kept, deleted or
+reported as gone, take the answer that keeps the data and reports the failure, and say so.
+The coordinator records it in the workflow's decisions, not only in the task file: other
+tasks read the workflow.
+
 From the task file: goal, scope, acceptance criteria, documentation invariants, contracts
 (CLI, API, schemas, migrations, zones), tests section, result-validity section.
 
@@ -138,7 +149,23 @@ Test runs follow the [Test runs](../task-layout/references/roles-and-models.md#t
 rules. The developer's run that the evidence records green on the same code is cited, not
 repeated: you run the criteria's own commands and your own mutation drills. A mutation drill
 runs the one test that covers the mutated code, then the touched package once after the
-last revert. Run the full package or suite only when the developer's evidence has no green
+last revert. Run drills with `python ../task-layout/scripts/drill.py -` (the path is relative
+to this file): write all the drills you planned as one JSON list in a heredoc, and the script
+applies each edit, runs its test, restores the file byte for byte and prints `caught` or
+`MISSED` per drill. Do not apply and revert a mutation by hand, and do not restore with
+`git checkout` or `git stash`: by hand it is three calls a drill, an interrupted drill leaves
+the mutation in the tree, and a `git` restore also removes uncommitted work. The script does
+not limit how many drills you run. You do not need to read the script; the whole input is:
+
+```json
+[{"id": "AC3 owner check", "file": "internal/x/authz.go",
+  "old": "if !isOwner {", "new": "if false {",
+  "test": "go test ./internal/x -run TestForbidden -count=1",
+  "expect": "FAIL: TestForbidden"}]
+```
+
+`old` must occur exactly once in the file. `expect` is optional: a regular expression the
+output must contain, so that a build error does not count as `caught`. Run the full package or suite only when the developer's evidence has no green
 run on this code, or you changed code outside the tests. Record each run with the commit SHA
 and the runner's summary line. When the developer's mutation table is in the evidence, check
 a sample of it (at least one row per hard-signal criterion) and add your own.

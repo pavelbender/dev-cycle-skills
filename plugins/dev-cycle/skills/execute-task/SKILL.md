@@ -62,6 +62,11 @@ tests, documentation invariants, `blocked_by`.
 Readiness: every code in `blocked_by` is `done`/`validated` or explicitly
 accepted as an existing contract. Blocked → stop and report what blocks.
 
+Consumers: before the first edit open the task file of every code in `blocks` (its sequence
+card when it has no file) and list the names, signatures and fields it takes from this task.
+Keep them exactly. Where this task file and a consumer disagree, the task file wins and the
+disagreement goes into your report.
+
 Restate the goal in 2–4 sentences. Ambiguous → ask before the first edit. As a subagent you
 cannot ask: do the parts the question does not block, and return the question in your report.
 

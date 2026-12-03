@@ -31,7 +31,8 @@ readiness, project profile: [`task-layout`](../task-layout/SKILL.md).
 Separate task files only on request, via `write-task`.
 
 Second argument limits the output: `workflow` (only `01`), `sequence` (only `02`, the
-workflow must exist), `all` (default).
+workflow must exist), `all` (default), `part <Part>` (one part of a
+[large feature](#large-feature)).
 
 You are a technical planner: reconcile the request with the repository's current state,
 document the target model, split the work into dependency-ordered tasks. No code. For a new
@@ -58,6 +59,9 @@ schema names verbatim.
 - Every task fits one developer in one context
   ([unit size](../task-layout/references/roles-and-models.md#unit-size)): small tasks run in
   parallel worktrees and fail cheaply; a big one runs alone and loses detail.
+- A task has a fixed cost whatever its size: about four agents (two planning passes, a
+  developer, a validator), and each reads the project again. A task smaller than that cost
+  is joined to the task that uses it ([Phase 5](#phase-5-decomposition)).
 - Decompose by dependencies: model and invariants → contracts → logic → delivery → UI →
   integration. Not by directory names.
 - No abstract "for later" surfaces in the first milestone: `Future tasks`.
@@ -111,7 +115,7 @@ an explicitly marked new decision.
 When the feature touches several layers, the rows of the table are independent questions:
 give each to a read-only researcher and start them in one message
 ([delegation](../task-layout/references/roles-and-models.md)). Each returns the answer with
-paths and lines. A row that needs `git log` or another command goes to a general-purpose
+paths and lines. A row that needs `git log` or another command goes to a `dev-cycle:worker`
 helper with `SCOPE read-only`. The plan itself has one writer: you.
 
 ## Phase 2. Target workflow
@@ -171,10 +175,20 @@ with half a contract.
 
 Size and parallelism:
 
-- A task that changes more than one layer with separate verification, more than five files,
-  or needs more than one long verification loop is two tasks, visual work excepted (last
-  item below). Cut at a contract: the task that fixes the contract first, its consumers
-  after it.
+- Upper bound. A task that changes more than one layer with separate verification, more than
+  five code files, or needs more than one long verification loop is two tasks, visual work
+  excepted (last item below). Test files, fixtures and generated files do not count: a task
+  is not cut because its tests are many. Cut at a contract: the task that fixes the contract
+  first, its consumers after it.
+- Lower bound. Join a task to the task that depends on it when all three hold: exactly one
+  task depends on it; both change the same layer and are proved by the same kind of check
+  (the same package's tests, the same stand); the joined task stays inside the upper bound.
+  A helper, a probe, a repository method or a text table that one task consumes is a part of
+  that task, not a task. Documentation updates for one component are one task. The joined
+  task carries the hard signals of both parts, and so the stricter route. When the two
+  bounds conflict, the upper bound wins.
+- The lower bound applies when a sequence is first written. Published `TNN` are not merged
+  or renumbered later.
 - Shape the graph wide, not long. After a contract task its consumers (API, job, UI slice,
   docs) depend on the contract only, not on each other, so they form one wave.
 - Every task card names its `Work areas`: the packages and directories it changes.
@@ -198,6 +212,42 @@ from a free filename; published IDs never renumbered; `Depends on` may reference
 work — then with the document, commit or contract; `Unlocks` is a concrete consequence;
 unknown order because of an unverified fact → a narrow discovery task first.
 
+## Large feature
+
+Only when the brief names the feature large: one system architect already tried and did
+not finish the plan ([delegation](../task-layout/references/roles-and-models.md#large-feature)).
+As that first architect, when the plan outgrows your context, commit what is finished and
+return `partial` with what is left; do not start part planners yourself. As staff
+architect, keep what is committed and build on it. The staff
+architect holds the model of the whole feature; system architects plan the parts. The
+coordinator starts every one of them and checks each result: no planner starts another
+planner. Three steps, each its own brief:
+
+1. **Model** (staff architect, argument `workflow`). Run phases 0–4 for the whole feature and
+   write `01-workflow.md` with a `Parts` table: `Part | Component | Outcome | Contracts it
+   implements or reads | Depends on parts | Hard signals`. Cut the parts at the shared
+   contracts: a part is the work of one component behind contracts that are already fixed.
+   Two to six parts; one part per component unless a component carries two independent
+   outcomes. Write the cards of the contract tasks to `parts/00-contracts.md`: the tasks
+   that fix what the parts share (a schema, a wire contract, a migration, a shared type),
+   each with its skeleton and a local ID. Every part depends on them, not on another part's
+   inner tasks. Do not write `02-task-sequence.md` yet. Return the `Parts` table.
+2. **Parts** (one system architect per part, argument `part <Part>`; a wave). Read the
+   workflow, your row of the `Parts` table and `parts/00-contracts.md`. Plan your part by
+   phases 3 and 5 inside your component and write `parts/<part-slug>.md`: the task cards
+   with local IDs, their dependencies on contract tasks, the proof point of the part, and
+   under `Needs` whatever you need from another part that no contract gives. Write no other
+   file and do not commit.
+3. **Join** (staff architect, argument `sequence`). Read every file in `parts/`. A `Needs`
+   line is a missing contract: add it to the workflow and to a contract task, so that no
+   part depends on the inside of another. Give the published `TNN` and `PNN`, apply the size
+   bounds across parts, add the proof points that cross parts, write `02-task-sequence.md`
+   and delete `parts/`. A part whose cards break a contract or a bound: fix a small break
+   yourself; otherwise leave `parts/` in place and return `redo part <Part>: <what to
+   change>` in place of the sequence.
+
+Without subagents one planner does the three steps in order.
+
 ## Phase 6. Changing existing behaviour
 
 Table `Aspect | Current state | Target state | Transition` over workflow, persisted state,
@@ -211,7 +261,8 @@ parallel source of truth.
 The workflow explains the target flow and is not one task; boundaries separate the first
 milestone from the future; state, permission and ownership invariants explicit; the dependency
 graph is real, not just an order; every task has goal, scope, work areas, dependencies,
-unlocks, verification, deliverable and fits one context; tasks of one wave have disjoint work
+unlocks, verification, deliverable and fits one context; no task that only one other task
+uses in the same layer under the same check; tasks of one wave have disjoint work
 areas; proof points at most every 2–3 tasks; the first batch is a complete
 useful vertical slice; schemas, ADRs, consumers and docs included where they change; `DONE`
 claims and statements about current behaviour backed by evidence; `git diff --check` clean;

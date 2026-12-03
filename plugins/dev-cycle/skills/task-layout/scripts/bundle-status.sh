@@ -75,14 +75,14 @@ fm {
 !fm && !(id in title) && /^# / { t = $0; sub(/^#[ 	]+(Task:[ 	]*)?/, "", t); title[id] = t }
 END {
     for (i = 1; i <= n; i++) { id = order[i]; if (!(id in hasdep)) dep[id] = seqdep[id] }
-    print ""; print "ID | status | pass | ready | blocked_by | milestone | work areas | file | signals | title"
+    print ""; print "ID | status | pass | ready | blocked_by | milestone | work areas | file | signals | route | title"
     for (i = 1; i <= n; i++) {
         id = order[i]
-        if (!(id in file)) { print id " | - | - | - | " (seqdep[id] == "" ? "-" : seqdep[id]) " | - | " (id in areas ? areas[id] : "-") " | MISSING | - | -"; missing = missing " " id; continue }
+        if (!(id in file)) { print id " | - | - | - | " (seqdep[id] == "" ? "-" : seqdep[id]) " | - | " (id in areas ? areas[id] : "-") " | MISSING | - | - | -"; missing = missing " " id; continue }
         if (!(id in inseq) && nseq()) extra = extra " " id
         bl = blockers(id)
         ready = finished(id) || status[id] == "withdrawn" ? "-" : (bl == "" ? "yes" : "no: " bl)
-        print id " | " status[id] " | " (id in pass ? pass[id] : "-") " | " ready " | " (dep[id] == "" ? "-" : dep[id]) " | " (id in milestone ? milestone[id] : "-") " | " (id in areas ? areas[id] : "-") " | tasks/" file[id] " | " (id in signals ? signals[id] : "?") " | " (id in title ? title[id] : "-")
+        print id " | " status[id] " | " (id in pass ? pass[id] : "-") " | " ready " | " (dep[id] == "" ? "-" : dep[id]) " | " (id in milestone ? milestone[id] : "-") " | " (id in areas ? areas[id] : "-") " | tasks/" file[id] " | " (id in signals ? signals[id] : "?") " | " (signals[id] ~ /^\[[ 	]*\]$/ ? "merged" : "full") " | " (id in title ? title[id] : "-")
     }
     print ""
     k = split(evidence, e, " "); for (i = 1; i <= k; i++) have[e[i]] = 1
