@@ -42,7 +42,7 @@ project profile ([`task-layout`](../task-layout/SKILL.md#project-profile)).
 - A task that touches runtime gets its own stand when the profile defines `stand`; take it
   down before removing the worktree.
 - One committer per tree: the task's developer, then its QA developer. Tasks run in parallel
-  only in separate worktrees. Inside a worktree the developer may run slice helpers as
+  only in separate worktrees. Inside a worktree the developer may run part helpers as
   [parallel work](../task-layout/references/roles-and-models.md#parallel-work) allows.
 
 ## Phase 1. Status map
@@ -88,7 +88,7 @@ asked for an uninterrupted run (`AUTOPILOT` from `cycle --auto` is one).
    WORKDIR  <worktree path>
    SCOPE    the task's work areas; out of scope: other tasks' files, anything the task does not name
    RULES    <boundaries line>; <owner decisions for this task>; do not push
-   HELPERS  helpers allowed, 2 layers left: SNN items and read-only lookups
+   HELPERS  helpers allowed, 2 layers left: parallel parts and read-only lookups
    DONE     task file `status: done`, file not renamed; format, lint and the task's tests pass; tree clean
    RETURN   task status, files, commands with output, residual risks, questions, `needs consilium`; `partial` with what is left
    COMMIT   your files, in logical commits, before you return

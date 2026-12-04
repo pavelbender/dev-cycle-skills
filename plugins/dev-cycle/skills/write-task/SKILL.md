@@ -1,13 +1,13 @@
 ---
 name: write-task
 description: >-
-  Write or refine a development task file in a feature bundle, in one of four passes: draft
-  (bounded stub), detail (sections verified against code), slices (subagent-ready SNN items),
+  Write or refine a development task file in a feature bundle, in one of three passes: draft
+  (bounded stub), detail (sections verified against code),
   validation (acceptance criteria and test commands polished). Builds the status map from the
   task sequence and frontmatter, proposes topics when none is chosen. Use when asked to form,
   draft, detail or refine a task ("draft task T05", "detail T05", "what task next",
-  «сформируй задание», «детализируй T05», «выдели подзадачи для субагентов»).
-argument-hint: "[TNN|all] [draft|detail|slices|validation|all]…"
+  «сформируй задание», «детализируй T05»).
+argument-hint: "[TNN|all] [draft|detail|validation|all]…"
 disable-model-invocation: true
 user-invocable: false
 metadata:
@@ -23,21 +23,21 @@ profile: [`task-layout`](../task-layout/SKILL.md). File structure:
 
 Arguments (`$ARGUMENTS` in Claude Code, request text in Codex): a task ID or `all` (every
 formed task of the bundle) and a pass. No ID → phase 0 proposes topics. No pass → `all`.
-Several passes (`detail slices`) run in that order in one context, so the code is read once.
+Several passes run in the order given, in one context, so the code is read once. `slices`
+as a pass name means `detail`.
 
 ## Passes
 
 | Pass | Phases | Writes |
 | --- | --- | --- |
 | `draft` | 0, 1, 6 (stub) | frontmatter, Goal, Scope, Acceptance criteria as one-line stubs, Related. Bounded, nothing verified against code yet. |
-| `detail` | 1–4, 6 | every relevant section verified against code: current base, target contract, changes by layer, invariants, plan |
-| `slices` | 5 | Subagent-ready work items (`SNN`) and inline marks; nothing else changes |
+| `detail` | 1–6 | every relevant section verified against code: current base, target contract, changes by layer, invariants, plan with its parallel parts when there are any |
 | `validation` | 6 (criteria, tests) | plan coverage first, then one case per criterion, exact test and verification commands, result validity, documentation invariants |
 | `all` | 0–7 | everything at once |
 
 Each pass edits the file in place, keeps earlier content and never renumbers IDs. After a pass
-set frontmatter `pass:` to the highest pass applied (`draft` < `detail` < `slices` <
-`validation`); `cycle` reads it. In the first pass also set `signals:` (the hard signals of
+set frontmatter `pass:` to the highest pass applied (`draft` < `detail` <
+`validation`); `cycle` reads it. An older file may carry `pass: slices`: read it as `detail`. In the first pass also set `signals:` (the hard signals of
 the task per [proportion](../task-layout/SKILL.md#proportion); `[]` for none). Later stages
 read it and do not decide again.
 
@@ -63,7 +63,7 @@ drills only for criteria on a hard-signal path.
 
 What the user reads — Goal, Open decisions, Open questions and risks, the chat summary — in the
 user's language. Everything agent-facing — current base, target contract, changes by layer,
-plan, `SNN` items, criteria mechanics, test commands — in compact English. Keep the section
+plan, criteria mechanics, test commands — in compact English. Keep the section
 headings a bundle already uses.
 
 ## Principles
@@ -85,15 +85,15 @@ headings a bundle already uses.
    predecessors and the local `AGENTS.md`.
 6. **Access up front.** For every operation, command and UI element: who may, which
    permission, behaviour on denial.
-7. **Subagent-ready explicit.** Atomic steps with small context and their own check get
-   `SNN`; none → say so. Each item says whether it can run in parallel with the others.
-8. **Subagents make no architectural decisions.** Delegate mechanical steps: tests for a ready
-   criterion, one repository method, path checks, evidence packs. Never what needs the whole
-   document or changes scope, contract or schema.
+7. **Delegation is the developer's call.** The task file prescribes no helpers, no briefs and
+   no check per step. You record one thing the developer cannot see cheaply: parts of the
+   change that sit in different build units and share no file (phase 5).
+8. **Helpers make no architectural decisions.** A part named for parallel work needs no
+   product, contract or schema decision: its inputs are already in the document.
 9. **Minimal sufficiency.** Groundwork "for later" only when the task cannot work without it.
 10. **One task, one context.** A task is sized so that one developer finishes it in one
     context ([unit size](../task-layout/references/roles-and-models.md#unit-size)). A task
-    that outgrows that is split in the sequence, not squeezed into more `SNN` items.
+    that outgrows that is split in the sequence, not handed out in pieces to helpers.
 11. **Constraints apart from approach.** Write what the result must satisfy into the
     [binding parts](../task-layout/SKILL.md#proportion). How you would build it (components,
     composition, order, technique, helper names) goes into the implementation plan, which
@@ -158,20 +158,40 @@ split proposal (the cut line, what each part delivers, its dependencies) under O
 and in the reply. New `TNN` are allocated by `plan-feature` in the sequence, never here.
 Visual work is not split by file count, only when it outgrows one context.
 
-## Phase 5. Subagent-ready
+## Phase 5. Parallel parts
 
-Mark a step `SNN` only when: one clear result (patch, evidence, command output); 3–7 files of
-context; inputs already stated in the document; no product or architecture decisions; local
-verification. Format in the template. No candidates → "None: the task needs one owner and the
-whole context."
+Part of `detail`, done once the write set is known. Most tasks get nothing here: one owner,
+one context. Add one line to the implementation plan only for a part of the change that
+another agent can write while the developer writes the rest. Two shapes qualify:
 
-Look for the items that shorten the developer's path: tests for a criterion whose contract
-is already fixed, one repository method, one adapter behind a ready interface, a fixture, an
-evidence pack, a doc update. For each item fill `Allowed changes` with exact paths and
-`Parallel`: `yes` when its paths overlap no other item and its check runs on its own paths
-without shared state (no migrations, lockfiles, generated registries, shared database);
-otherwise `after Sxx` or `after <plan step>`. Items that are `yes` run at the same time, so
-an overlap missed here becomes a conflict there.
+- **A part that is written before the change.** New files only, built against the code as
+  it is now: a test harness with its baseline cases, a fixture set, an evidence pack. It
+  needs nothing the task has not written yet, so it can start at once.
+- **Parts in separate build units.** Group the files the task changes by build unit: the
+  smallest thing the toolchain compiles and tests on its own (a Go package, a Python package
+  directory, an app or a service of a monorepo, not the whole module or repository; a test
+  directory belongs to the unit it tests). Two groups qualify when no file belongs to both
+  and, after the shared contract step, neither needs the other's code to compile or to be
+  tested. Check it by searching the import statements of both groups, in both directions;
+  the paths alone do not show it. One import of the other group's package makes the two a
+  sequence.
+
+In both shapes the part needs no decision (its inputs are already in this document) and is
+real work: several files with their own tests, or on the order of a hundred lines and more.
+A handful of edits is not a part, however mechanical it is and however many files it
+touches: one call per route across twenty modules, a stub per test fake, one field and its
+row. A helper's start costs about 30 thousand tokens before its first edit, and in the
+measured runs developers did such steps themselves. Judge the size from the criteria and
+tests the part carries, not from how short its line in the plan is.
+
+Form: `Parallel parts: A (<paths>), from the start; B (<paths>) ∥ C (<paths>), after step 1.`
+No IDs, no table, no brief, no check and no criterion per part: the task's criteria verify
+the whole. Steps that edit the same files or the same package are a sequence. They are the
+plan, not parts. Read-heavy and noisy steps get no mark: the developer hands those out by
+its own judgment (`execute-task`, Delegation).
+
+An older file keeps its "Subagent-ready work items" table and `SNN` rows as they are: do not
+renumber them and do not add new ones.
 
 ## Phase 6. Write the file
 
@@ -187,8 +207,8 @@ coordinator applies it and commits.
 
 Checklist: ID and path match the sequence; `blocked_by` = `Depends on`; no duplicate of a
 formed file; every contract has a data flow and an access rule; every criterion has a test or
-command; every out-of-scope item has reason and link; paths verified; `SNN` atomic and tied
-to a criterion; invariants agree with decision records and schemas; no code that only this
+command; every out-of-scope item has reason and link; paths verified; a parallel-parts line only for
+separate build units; invariants agree with decision records and schemas; no code that only this
 task's developer reads; the file is not longer than the change it describes; run
 `scripts/lint-task.sh <file>` (path relative to this skill) and fix every `file:line:` finding
 before you return. A `note:` line asks for one reading pass over the content and does not fail
@@ -224,6 +244,6 @@ record it under Open decisions with its options, and return `needs consilium: <q
 
 Skipping topic choice when none is given. Picking a task by file number. Continuing a global
 `NN`. Duplicating an existing formed task. Copying the card blindly. Inventing a new pattern
-instead of the accepted one. Marking everything subagent-ready. Leaving a subagent without
-boundaries. Compound criteria. Unnoticed code discrepancies. Writing the implementation into
+instead of the accepted one. Listing steps of one package as parallel parts. Writing a brief, a
+check or a criterion for a part. Compound criteria. Unnoticed code discrepancies. Writing the implementation into
 the task. Fixing the composition or wording of visual work. A criterion on the exact diff.
