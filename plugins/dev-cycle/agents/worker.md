@@ -2,7 +2,7 @@
 name: worker
 description: >-
   Worker for the dev-cycle skills: a role that writes or runs commands (developer, QA developer,
-  architect writing a task file, slice helper, release manager). It inherits the session's tools
+  architect writing a task file, part helper, release manager). It inherits the session's tools
   (editing, the shell, subagents, the web, every MCP) except the host's publishing, scheduling
   and question tools, which a delegated worker never uses and which cost about 13 thousand
   tokens on every call. Use only when a dev-cycle skill delegates work that is not read-only.

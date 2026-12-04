@@ -50,8 +50,8 @@ matrices) in compact English. Identifiers, paths, commands and error text verbat
   into the report as one line (path, symptom). Do not investigate it and do not fix it.
 - **Docs are part of the result.** Behaviour changed → update workflow, decision records,
   local `AGENTS.md`, `02-task-sequence.md`.
-- **One committer per tree: you.** Helpers do read-only research, isolated checks and the
-  task's `SNN` items ([Delegation](#delegation)). Your own edits are single-threaded. Whole
+- **One committer per tree: you.** Helpers do read-only research, isolated checks and
+  parallel parts of the change ([Delegation](#delegation)). Your own edits are single-threaded. Whole
   tasks run in parallel only in separate worktrees (`run-bundle`).
 
 ## Phase 1. Read the task, state the goal, plan
@@ -111,8 +111,8 @@ tests → docs. A vertical slice with one test before broad edits.
   them.
 - One acceptance criterion → one test where practical.
 - Minimal diff; no whole-file rewrites without need.
-- `SNN` items: do the contract and anything they depend on first, then hand the items to
-  slice helpers ([Delegation](#delegation)) while you continue with the rest.
+- A `Parallel parts` line in the plan: do the contract and anything the parts depend on
+  first, then decide per [Delegation](#delegation) whether a part goes to a helper.
 - The task turns out much bigger than its file says (many more files, several long
   verification loops): finish and commit a coherent part, then return `partial` with the list
   of what is left. A half-done task in one overloaded context is worse than two clean ones.
@@ -202,11 +202,20 @@ When, how deep, which model and the brief format:
   need only the conclusion of. A lookup whose target you know is a direct search.
 - **Noisy runs** (phase 7): a helper runs a long suite and returns only the failures with
   their output.
-- **`SNN` items** (phase 4): one slice helper per item, briefed from the item's row: context
-  files, allowed changes, result, check. Items with `Parallel: yes` start in one message;
-  the others wait for the item or plan step their `Parallel` cell names (`after S01`). Helpers
-  do not commit. You review each patch, run
-  `format`, `lint` and the tests over the whole change, and commit.
+- **Parallel parts** (phase 4): hand a part of the change to a helper only when it can be
+  written while you write another part. It is either new files built against the code as it
+  is now (a test harness with its baseline cases, a fixture set), or it sits in its own
+  build unit (a package, an app, a service) and shares no file with the rest. It needs no
+  decision, and is large next to a
+  helper's start (about 30 thousand tokens before its first edit). The plan's `Parallel
+  parts` line names such parts; without the line, apply the same test to what you see in the
+  code. A short mechanical step is cheaper done yourself. You write the brief: the paths the
+  helper may change, the result, and one stop command on its own paths (a build, a format or
+  a search; no tests). Start the parts in one message. Helpers run no tests and do not
+  commit. When a patch returns, check that `git diff --name-only` stays inside the paths you
+  allowed, then run `format`, `lint` and the tests once over the whole change, and commit.
+- An older task file with `SNN` rows: read them as hints for the same test, not as steps
+  you must hand out.
 - No Agent tool, or the brief says "no helpers": do these steps yourself, in order.
 
 A design question the task file does not decide and that spans several domains: return

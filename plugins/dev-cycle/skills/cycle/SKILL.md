@@ -3,7 +3,7 @@ name: cycle
 description: >-
   Route a feature through the development cycle: detect the bundle's current stage from its
   files and frontmatter, run the next stage (plan-scenarios → plan-feature → write-task
-  passes draft/detail/slices/validation → run-bundle → tidy-folder) and stop only at gates
+  passes draft/detail/validation → run-bundle → tidy-folder) and stop only at gates
   that need the user. The single entry to every stage: accepts a free-text intent, a bundle
   path, or a request for one stage; --plan stops after planning, --task runs chosen tasks,
   --auto runs on autopilot with no questions. Use when asked to drive, continue or finish a
@@ -41,7 +41,7 @@ subagent with the role below (without subagents: read the skill and follow it yo
 | --- | --- | --- | --- |
 | scenarios for a screen or a CLI flow | `plan-scenarios <feature>` | uiux expert | current |
 | plan a feature, its workflow or its sequence | `plan-feature <intent> [workflow\|sequence]` | system architect | current |
-| draft, detail, slice or polish a task | `write-task TNN <pass>` | solution architect; `validation` pass: QA developer | current |
+| draft, detail or polish a task | `write-task TNN <pass>` | solution architect; `validation` pass: QA developer | current |
 | implement a task | `run-bundle --tasks TNN`: execution and validation only, no planning passes | you coordinate | a worktree per task |
 | implement a task "here", without a worktree | `execute-task <task file>` | developer | current |
 | validate a finished task | `validate-task <task file>` | QA developer | the tree that holds the task's work: its worktree or branch, else current |
@@ -65,14 +65,14 @@ Check the result as the skill's own report describes, and commit state as in
 | 2 | workflow | `01-workflow.md` exists | `plan-feature <intent> workflow` | system architect; staff architect only after the system architect [did not finish](../task-layout/references/roles-and-models.md#large-feature) |
 | 3 | sequence | `02-task-sequence.md` has its main decomposition | `plan-feature <intent> sequence` | the stage 2 role |
 | 4 | drafts | every `TNN` of the sequence has a `tasks/TNN-*.md` with the task heading | `write-task all draft` | solution architect |
-| 5 | detail | each task has `pass: detail` or later | `write-task TNN detail slices`, per task: one agent runs both passes | solution architect |
-| 6 | slices | each task has `pass: slices` or later | done by the stage 5 agent; `write-task TNN slices` only for a task that already has `pass: detail` | solution architect |
+| 5 | detail | each task has `pass: detail` or later | `write-task TNN detail`, per task | solution architect |
 | 7 | validation | each task has `pass: validation` | `write-task TNN validation`, per task | QA developer |
 | 8 | execution | every task `done`/`validated`, evidence for every `PNN` | `run-bundle` | you coordinate |
 | 9 | close | bundle in `_completed/`, bundle branch merged into the WIP branch | `tidy-folder` (via `run-bundle` phase 5) | release manager |
 
-Without `pass:` infer it from sections present: current base → detail; subagent-ready items
-→ slices; tests and result validity → validation. Without frontmatter: `status` from a `_DONE`/`_VAL` suffix of an older file, else `formed`;
+Without `pass:` infer it from sections present: current base → detail; tests and
+result validity → validation. There is no stage 6: the number is not reused, and `pass: slices`
+in an older file counts as `detail`. Without frontmatter: `status` from a `_DONE`/`_VAL` suffix of an older file, else `formed`;
 `blocked_by` from the sequence.
 
 ## Route
@@ -84,13 +84,14 @@ and leave the tasks that have one as they are.
 
 - **Full**: a hard signal (the task's `signals:` is not empty or missing), or a request for
   the full plan. Every stage runs for the tasks the
-  signal touches. `--until draft`, `detail` or `slices` runs the passes one by one up to it.
+  signal touches. `--until draft` or `detail` runs the passes one by one up to it; `--until slices` and
+  `write-task TNN slices` from an older habit mean `detail`.
   `--plan` and `--until validation` only set where to stop; they do not change the route.
 - **Merged**: no hard signal (`signals: []`). `plan-feature <intent> all` covers stages 2–3; `write-task TNN
   all` covers stages 4–7 in one context and ends at `pass: validation`, which is what the
   detector reads. Documents are sized to the work.
 - **Lean** (`--lean`, the owner's choice only; never picked from the signals): the plan
-  stays as it is. A task keeps its draft file and gets no `detail`, `slices` or `validation`
+  stays as it is. A task keeps its draft file and gets no `detail` or `validation`
   pass and no separate validator. One developer per task, in its worktree, on the strong
   tier at `high`: reads the draft, the sequence card, the workflow rows that name the task's
   component and the task files of the tasks in `blocks`; writes the binding contract (names,
@@ -146,15 +147,13 @@ Stages 1–4 run one agent at a time: each writes documents the next one reads.
 
 Stages 5–7 run in waves, so the task files of a bundle are written in parallel:
 
-- Stages 5–6: a wave is one layer of the `blocked_by` graph: the tasks whose predecessors
+- Stage 5: a wave is one layer of the `blocked_by` graph: the tasks whose predecessors
   are all in earlier waves. A task's detail reads the contracts in its predecessors' task
   files, so a wave starts after the previous one is committed. Example: T01 → T02, T01 → T03,
   T03 → T04, and T05, T06 independent gives {T01, T05, T06}, then {T02, T03}, then {T04}.
 - Stage 7: all tasks together form a single wave.
 - Start a wave in one message. Run at most 5 agents at once; a larger wave goes in groups of
   5.
-- Stages 5 and 6 share one agent per task: both passes need the same reading of the code, so
-  a second agent would only read it again. With `--until detail` pass `detail` alone.
 - In a wave each agent writes only its own task file and does not commit (`COMMIT do not
   commit: the parent commits`). It returns changes it needs in `02-task-sequence.md` as
   exact row text. After the wave you check each "done when", apply the row changes, and
@@ -221,7 +220,7 @@ good place to report: start the next stage.
 | blocking owner question, open decision | the option the document recommends; a technical question with no recommendation that meets the three conditions of [`consilium`](../consilium/SKILL.md) → convene it, its result is the choice; else the smallest reversible one that keeps existing contracts and data |
 | batch plan, merge into the WIP branch | proceed |
 | task left in `review` | the worker's `validate-task` verdict is the acceptance: `validated` |
-| replan signal, "code moved ahead" | `write-task TNN` passes detail, slices, validation from the worker's file-and-line list, then rerun the task; a second signal on the same task ends the run |
+| replan signal, "code moved ahead" | `write-task TNN` passes detail and validation from the worker's file-and-line list, then rerun the task; a second signal on the same task ends the run |
 
 Record each decision where its question was: under the document's decisions as
 `autopilot: <choice> — <reason>`, the question removed from open questions. A decision made

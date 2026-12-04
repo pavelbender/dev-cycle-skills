@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.8.0" src="https://img.shields.io/badge/version-0.8.0-2C5F8A"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.9.0" src="https://img.shields.io/badge/version-0.9.0-2C5F8A"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3E8E41"></a>
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-6B3FA0">
   <img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-177281">
@@ -38,7 +38,7 @@ flowchart LR
     A["Intent"] --> B["Scenarios<br/>00-interaction-scenarios.md"]
     B --> C["Workflow<br/>01-workflow.md"]
     C --> D["Task sequence<br/>02-task-sequence.md"]
-    D --> E["Task files<br/>draft → detail → slices → validation"]
+    D --> E["Task files<br/>draft → detail → validation"]
     E --> F["Execution<br/>one git worktree per task"]
     F --> G["Independent validation<br/>proof per criterion"]
     G --> H["Merge and close"]
@@ -63,7 +63,7 @@ What that gives you:
 - **Hands-off modes.** An autopilot that asks nothing, and four scheduled agents that fix
   known issues and advance the backlog on their own branches.
 
-> **Status: early.** Version 0.8.0. The skills are used on real projects, and the scripts
+> **Status: early.** Version 0.9.0. The skills are used on real projects, and the scripts
 > have tests, but the prompts have no automated evaluation suite yet. Expect rough edges and
 > read the [changelog](CHANGELOG.md) before you update.
 
@@ -135,7 +135,7 @@ In Codex the prefix is `$`: `$dev-cycle:cycle <intent or bundle path>`.
 | --- | --- |
 | `--plan` | planning only: stop when every task file has its four passes |
 | `--task <TNN,…>` | only these tasks: their missing planning passes, then execution and validation |
-| `--until <stage>` | stop after `scenarios`, `workflow`, `sequence`, `drafts`, `detail`, `slices`, `validation` or `execution` |
+| `--until <stage>` | stop after `scenarios`, `workflow`, `sequence`, `drafts`, `detail`, `validation` or `execution` |
 | `--no-stop` | skip confirmation gates; real questions and failures still stop |
 | `--auto` | autopilot: asks nothing, decides open questions itself, lists every decision in the report |
 
@@ -199,7 +199,7 @@ one, and a fixed one is removed from it.
 | 2 | workflow | `01-workflow.md`: target model, invariants, decisions | `plan-feature` | system architect |
 | 3 | sequence | `02-task-sequence.md`: tasks, dependencies, proof points | `plan-feature` | system architect |
 | 4 | drafts | a stub file per task | `write-task` | solution architect |
-| 5–6 | detail, slices | each task verified against the code; subagent-ready items marked | `write-task` | solution architect |
+| 5 | detail | each task verified against the code; parallel parts named where the change has them | `write-task` | solution architect |
 | 7 | validation | one checkable case per criterion, exact test commands | `write-task` | QA developer |
 | 8 | execution | code, tests and docs per task; a validation verdict per task | `run-bundle` → `execute-task`, `validate-task` | developer, QA developer |
 | 9 | close | evidence for every proof point; the bundle moved to `_completed/`; branches merged | `tidy-folder` | release manager |
@@ -245,13 +245,13 @@ status: done            # formed | in_progress | review | done | validated | wit
 blocked_by: [T01]
 blocks: [T05, T08]
 milestone: P01
-pass: validation        # draft | detail | slices | validation
+pass: validation        # draft | detail | validation
 ---
 ```
 
 A task is ready when everything in `blocked_by` is `done` or `validated`. Readiness comes
 from the graph, never from file numbers. `TNN` are tasks, `PNN` are proof points with their
-evidence files, `SNN` are subagent-ready items inside a task. Published IDs are never
+evidence files, `SNN` are subagent-ready items in task files written by earlier versions. Published IDs are never
 renumbered.
 
 `plugins/dev-cycle/skills/task-layout/scripts/bundle-status.sh <bundle>` prints the status

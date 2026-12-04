@@ -72,7 +72,7 @@ Count layers below the main conversation. The usual shape:
 | --- | --- | --- |
 | main | the coordinator, or a skill the user called directly | brief, check, merge, report |
 | 1 | role agent | one whole skill: a task, a pass, a validation, a consilium position |
-| 2 | helper | one `SNN` item, an evidence pack, a check per criterion, a lookup |
+| 2 | helper | one parallel part of a task, an evidence pack, a check per criterion, a lookup |
 | 3 | leaf | a read-only lookup or a noisy command for a helper |
 
 - A skill can run at any layer. `execute-task` is the main conversation when the user calls
@@ -97,7 +97,7 @@ Count layers below the main conversation. The usual shape:
 ## Unit size
 
 A unit is what one agent does in one context: a task for a developer, a pass for an
-architect, an `SNN` item for a helper.
+architect, a part of a task or a lookup for a helper.
 
 - Target: the worker finishes with its context at or below about 300–500 thousand tokens.
   Every request sends the whole context again, so a long context is paid for on each turn.
@@ -107,8 +107,7 @@ architect, an `SNN` item for a helper.
 - Nobody can count tokens before the work. Signs that a unit is too big: it changes more
   than one layer with separate verification; it changes more than five code files
   (`coding-rules` cs-011; test files, fixtures and generated files do not count); it needs more than one long verification loop (a stand, a
-  migration and a UI check together). Split it at planning: more tasks in `plan-feature`,
-  more `SNN` items in `write-task`.
+  migration and a UI check together). Split it at planning: more tasks in `plan-feature`.
 - A unit can also be too small. Every task costs about four agents whatever its size, and
   each of them reads the project again. `plan-feature` joins a task that only one other task
   uses, in the same layer and under the same check, to that task.
@@ -133,7 +132,8 @@ architect, an `SNN` item for a helper.
   - **Separate worktrees.** Always safe; `run-bundle` runs tasks this way.
   - **One tree, disjoint files.** Helpers whose allowed-change sets are pairwise disjoint and
     whose check is scoped to their own paths and writes no shared state (no migrations,
-    lockfiles, generated registries, shared database). They edit and run their own check.
+    lockfiles, generated registries, shared database). They edit and run one stop command on their
+    own paths (a build, a format, a search), no tests.
     They do not stage, commit or run repository-wide format. The parent integrates, runs
     `format`, `lint` and the tests, and commits.
 - Any doubt about overlap: run in sequence.
@@ -247,11 +247,11 @@ matrix and the command output go to the evidence file, the return links it.
 | --- | --- | --- | --- |
 | system architect | target model, invariants, contracts between components | `plan-feature` workflow and sequence; one part of a large feature; replan; consilium | merged route, or a part with no hard signal → everyday, `high`; full route → strong, `high` |
 | staff architect | the model of a [large feature](#large-feature): contracts shared between components, invariants, the split into parts, the contract tasks; joins the parts' plans into one sequence | `plan-feature`, only after one system architect did not finish the plan | strong, `high` |
-| solution architect | task design against code: contracts, changes by layer, slices | `write-task` draft, detail, slices; consilium | strong, `medium`; many layers or contracts → `high` |
+| solution architect | task design against code: contracts, changes by layer, parallel parts | `write-task` draft, detail; consilium | strong, `medium`; many layers or contracts → `high` |
 | uiux expert | actors, flows, screen and command states, UI review | `plan-scenarios`; visual checks of UI tasks; consilium | strong, `medium` |
 | developer | implements one task or one briefed bug fix | `execute-task`; `fix` | everyday, `medium`; long or loosely specified → `high`; cross-layer → strong, `medium`; debugging → strong, `high` |
 | QA developer | test cases, independent validation, failure paths | `write-task` validation; `validate-task`; the independent check of `fix`; consilium | everyday, `high`; security or data paths → strong, `high` |
-| slice helper | one `SNN` item: a patch, tests for a ready criterion, an evidence pack | inside `execute-task` | everyday, `medium`; mechanical → light, `medium` |
+| part helper | one parallel part of a task: a patch inside the paths its brief allows | inside `execute-task` | everyday, `medium`; bulk edits by a fixed pattern → light, `medium` |
 | researcher | read-only search in code and documents, evidence packs | evidence packs, drift checks, lookups | light: `low` for a short lookup, `medium` for an evidence pack; synthesis across sources → everyday, `medium` |
 | release manager | merges, `tidy-folder`, evidence, final report | `run-bundle` phases 4–5; `tidy-folder`; consilium | light, `medium`; conflicts → everyday, `medium` |
 
@@ -295,7 +295,7 @@ by the coordinator ([`plan-feature`](../../plan-feature/SKILL.md#large-feature))
 on what the first architect committed; nothing restarts from zero. Name the fact that held
 in the `ROLE` line of the staff architect's brief.
 
-A role agent runs a whole skill and decides what that skill decides. A slice helper makes no
+A role agent runs a whole skill and decides what that skill decides. A part helper makes no
 architectural decisions (`write-task` principle 8). No role pushes, deploys or publishes
 unless the project's rules and the task say so.
 

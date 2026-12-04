@@ -50,7 +50,7 @@ out=$(bash "$script" "$b");                    has drafts "stage: 5 detail"; has
 has drafts "T02 | formed | draft | no: T01 | T01 | - | services/api. | tasks/T02-x.md"; has drafts "proof points: P01=open"
 for t in T01 T05 T06; do task "$b" "$t-x.md" formed "" slices; done
 task "$b" T02-x.md formed "T01" detail; task "$b" T03-x.md formed "T01" validation; task "$b" T04-x.md formed "T03" validation
-out=$(bash "$script" "$b");                    has mixed "stage: 6 slices"
+out=$(bash "$script" "$b");                    has mixed "stage: 7 validation"
 for t in T01 T05 T06; do task "$b" "$t-x.md" formed "" validation; done; task "$b" T02-x.md formed "T01" validation
 out=$(bash "$script" "$b");                    has planned "stage: 8 execution"; has planned "T01 | formed | validation | yes"
 rm "$b/tasks/T01-x.md"; task "$b" T01-x_VAL.md validated "" validation

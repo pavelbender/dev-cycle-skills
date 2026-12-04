@@ -8,6 +8,25 @@ minor version may change behaviour; such changes are listed under **Changed** an
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
+### Changed
+
+- **Slices are one optional line, not a pass.** The `slices` pass, stage 6, the
+  "Subagent-ready work items" table, the inline marks and `SNN` IDs are gone. The `detail`
+  pass may add one `Parallel parts` line to the implementation plan, for two shapes only: a
+  part made of new files that is written against the code as it is now (a test harness with
+  its baseline cases, a fixture set), and parts in separate build units that share no file
+  and do not import each other. A handful of edits is not a part, however mechanical. The
+  developer decides at execution what goes to a helper and writes the brief; a helper runs
+  one stop command on its own paths and no tests; the task is verified once, as a whole.
+- **`pass: slices` and `SNN` rows in older task files stay valid**: they read as `detail`
+  and as hints. `--until slices` and `write-task TNN slices` mean `detail`. The stage
+  number 6 is not reused.
+- Decided by a consilium on 2026-12-04 and checked on two tasks of a real project. In the
+  measured run a developer handed out one of seven written slices (a parity harness on
+  untouched code) and did the six mechanical ones itself.
+
 ## [0.8.0] - 2026-12-03
 
 ### Added

@@ -44,7 +44,7 @@ function blockers(id,   a, k, i, out) {   # predecessors that are not done or va
     for (i = 1; i <= k; i++) if (a[i] != "" && !finished(a[i])) out = out (out == "" ? "" : ",") a[i]
     return out
 }
-BEGIN { rank["draft"] = 1; rank["detail"] = 2; rank["slices"] = 3; rank["validation"] = 4 }
+BEGIN { rank["draft"] = 1; rank["detail"] = 2; rank["slices"] = 2; rank["validation"] = 4 }
 { sub(/\r$/, "") }
 FNR == 1 { isseq = (FILENAME ~ /02-task-sequence\.md$/); fm = 0; cur = ""
     if (!isseq) {
@@ -117,7 +117,6 @@ END {
     else if (missing != "") stage = "4 drafts"
     else if (opened && nopass != "") stage = "5 detail, or later: infer the pass from the sections of" nopass
     else if (opened && lowest < 2) stage = "5 detail"
-    else if (opened && lowest < 3) stage = "6 slices"
     else if (opened && lowest < 4) stage = "7 validation"
     else if (opened) stage = "8 execution"
     else if (noev != "") stage = "8 execution: evidence missing for" noev

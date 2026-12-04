@@ -155,7 +155,7 @@ IDs and never continue as task numbers. A domain with more than one bundle keeps
 ## Identifiers
 
 - `TNN` — implementation tasks; `PNN` — proof points and their evidence files; `SNN` —
-  subagent-ready items inside one task.
+  subagent-ready items in task files written by earlier versions; no longer issued.
 - IDs are copied from `02-task-sequence.md`, never derived from the next free filename.
 - Published IDs are never renumbered.
 - A task's status is never part of its file name. The file keeps its name from the first
@@ -171,7 +171,7 @@ status: done            # formed | in_progress | review | done | validated | wit
 blocked_by: [T01]       # = Depends on column of 02-task-sequence.md; task codes only
 blocks: [T05, T08]      # = Unlocks column; task codes only
 milestone: P01          # optional: PNN from 02-task-sequence.md
-pass: validation        # optional: last write-task pass: draft | detail | slices | validation
+pass: validation        # optional: last write-task pass: draft | detail | validation (`slices` in older files = detail)
 signals: []             # hard signals of the task, [] = none; missing = treat as hard
 # assigned_to: alice    # optional: only when the bundle has more than one contributor
 # jira_link: https://…  # optional: tracker link under the profile's tracker_key
@@ -279,7 +279,7 @@ Every skill that writes files follows this; the user never has to ask for a comm
 - A commit carries a change of meaning. Corrections a document causes in its neighbours go
   into the same commit as the document. When a commit would only re-align wording between
   documents, the same fact is written twice: keep it in one of them and link from the other.
-- A worker whose brief says `do not commit: the parent commits` (a slice helper, an agent of
+- A worker whose brief says `do not commit: the parent commits` (a part helper, an agent of
   a parallel planning wave) leaves its edits unstaged and lists the changed files in its
   report. The parent commits them.
 - Stage only the files you changed (`git add <paths>`). The tree may hold the user's or
